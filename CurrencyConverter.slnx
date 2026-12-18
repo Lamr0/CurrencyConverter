@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".github/workflows/ci.yml" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="Dockerfile" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/CurrencyConverter.Shared/CurrencyConverter.Shared.csproj" />
+    <Project Path="src/CurrencyConverter.Core/CurrencyConverter.Core.csproj" />
+    <Project Path="src/CurrencyConverter.Infrastructure/CurrencyConverter.Infrastructure.csproj" />
+    <Project Path="src/CurrencyConverter.Server/CurrencyConverter.Server.csproj" />
+    <Project Path="src/CurrencyConverter.Wpf/CurrencyConverter.Wpf.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CurrencyConverter.Tests/CurrencyConverter.Tests.csproj" />
+  </Folder>
+</Solution>
