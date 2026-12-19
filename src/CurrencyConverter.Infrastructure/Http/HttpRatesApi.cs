@@ -8,7 +8,7 @@ using CurrencyConverter.Shared;
 
 namespace CurrencyConverter.Infrastructure.Http;
 
-/// <summary>Клиент нашего веб-сервера (а не напрямую cbr-xml-daily.ru).</summary>
+
 public sealed class HttpRatesApi(HttpClient httpClient) : IRatesApi
 {
     public async Task<ExchangeRates?> GetRatesAsync(DateOnly date, CancellationToken cancellationToken = default)

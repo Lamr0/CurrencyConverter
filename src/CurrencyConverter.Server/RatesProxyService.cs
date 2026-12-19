@@ -2,10 +2,10 @@ using System.Globalization;
 using CurrencyConverter.Shared;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
+using System.Collections.Concurrent;
 
 namespace CurrencyConverter.Server;
 
-/// <summary>Кеширующая прослойка между клиентами и cbr-xml-daily.ru.</summary>
 public sealed class RatesProxyService(
     ICbrClient client,
     IMemoryCache cache,
@@ -16,15 +16,16 @@ public sealed class RatesProxyService(
 
     private const int MaxDaysAhead = 2;
     private static readonly TimeSpan MoscowOffset = TimeSpan.FromHours(3);
+    
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Locks = new();
 
-    // Обёртка нужна, чтобы кешировать и отрицательный результат ("на эту дату курсов нет").
+    
     private sealed record CacheEntry(ExchangeRates? Rates);
 
     public async Task<ExchangeRates?> GetAsync(DateOnly date, CancellationToken cancellationToken)
     {
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().ToOffset(MoscowOffset).DateTime);
-
-        // Не гоняем ЦБ по заведомо бессмысленным датам.
+        
         if (date < MinSupportedDate || date > today.AddDays(MaxDaysAhead))
         {
             return null;
@@ -32,14 +33,23 @@ public sealed class RatesProxyService(
 
         var key = $"rates:{date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
 
-        var entry = await cache.GetOrCreateAsync(key, async cacheEntry =>
+        var gate = Locks.GetOrAdd(key, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken);
+        try
         {
-            var rates = await client.GetRatesAsync(date, cancellationToken);
-            cacheEntry.AbsoluteExpirationRelativeToNow = SelectTtl(rates is not null, date < today);
-            return new CacheEntry(rates);
-        });
+            var entry = await cache.GetOrCreateAsync(key, async cacheEntry =>
+            {
+                var rates = await client.GetRatesAsync(date, cancellationToken);
+                cacheEntry.AbsoluteExpirationRelativeToNow = SelectTtl(rates is not null, date < today);
+                return new CacheEntry(rates);
+            });
 
-        return entry?.Rates;
+            return entry?.Rates;
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 
     private TimeSpan SelectTtl(bool found, bool isPast)

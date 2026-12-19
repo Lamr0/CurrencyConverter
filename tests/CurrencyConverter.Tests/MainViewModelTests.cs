@@ -12,10 +12,7 @@ using NSubstitute.ExceptionExtensions;
 
 namespace CurrencyConverter.Tests;
 
-/// <summary>
-/// Тесты ViewModel. Сервис курсов и хранилище состояния заменены моками (NSubstitute):
-/// сеть и SQLite не нужны, тесты быстрые и детерминированные.
-/// </summary>
+
 public class MainViewModelTests
 {
     private static readonly CultureInfo Ru = new("ru-RU");
@@ -151,9 +148,9 @@ public class MainViewModelTests
         var sut = await CreateInitializedAsync();
         sut.FromCode = "EUR";
         sut.ToCode = "USD";
-        sut.ToAmount = "5";          // последним менялось нижнее поле
+        sut.ToAmount = "5";
 
-        sut.ToCode = "RUB";          // 5 RUB -> EUR
+        sut.ToCode = "RUB";
 
         Assert.Equal("0,05", sut.FromAmount);
         Assert.Equal("5", sut.ToAmount);
@@ -286,7 +283,7 @@ public class MainViewModelTests
         sut.SelectedDate = At(second);
         await sut.LoadTask;
 
-        slow.SetResult(TestData.Rates(first));   // ответ на первый запрос пришёл с опозданием
+        slow.SetResult(TestData.Rates(first));
         await firstLoad;
 
         Assert.Equal("Курс на 2 октября 2020", sut.RateInfo);

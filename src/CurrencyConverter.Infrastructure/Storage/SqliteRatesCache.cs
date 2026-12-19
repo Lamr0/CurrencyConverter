@@ -28,7 +28,7 @@ public sealed class SqliteRatesCache(SqliteDatabase database) : IRatesCache
         }
         catch (JsonException)
         {
-            return null; // повреждённая запись = промах кеша
+            return null;
         }
     }
 

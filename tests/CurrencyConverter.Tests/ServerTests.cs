@@ -37,7 +37,6 @@ public class CbrClientTests
     {
         var (client, handler) = Create(_ => new HttpResponseMessage(HttpStatusCode.OK)
         {
-            // ЦБ отдаёт файл как application/javascript
             Content = new StringContent(SampleJson, System.Text.Encoding.UTF8, "application/javascript")
         });
 
@@ -81,7 +80,7 @@ public sealed class RatesProxyServiceTests : IDisposable
 
     private readonly ICbrClient _client = Substitute.For<ICbrClient>();
     private readonly MemoryCache _cache = new(new MemoryCacheOptions());
-    // 17.10.2020 09:00 UTC = 12:00 по Москве
+    
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2020, 10, 17, 9, 0, 0, TimeSpan.Zero));
 
     public void Dispose() => _cache.Dispose();

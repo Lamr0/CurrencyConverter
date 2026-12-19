@@ -1,6 +1,6 @@
 namespace CurrencyConverter.Tests.Helpers;
 
-/// <summary>Подставляет заранее заданный HTTP-ответ вместо настоящей сети.</summary>
+
 internal sealed class StubHttpMessageHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
 {
     public List<Uri> Requests { get; } = [];

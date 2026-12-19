@@ -6,15 +6,14 @@ namespace CurrencyConverter.Server;
 
 public interface ICbrClient
 {
-    /// <summary>Курсы ЦБ на дату или null, если на эту дату их нет.</summary>
+    
     Task<ExchangeRates?> GetRatesAsync(DateOnly date, CancellationToken cancellationToken);
 }
 
-/// <summary>ЦБ (или сеть до него) недоступен, либо ответил мусором.</summary>
 public sealed class UpstreamUnavailableException(string message, Exception? innerException = null)
     : Exception(message, innerException);
 
-/// <summary>Клиент https://www.cbr-xml-daily.ru/ (архив курсов по датам).</summary>
+
 public sealed class CbrClient(HttpClient httpClient) : ICbrClient
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -32,8 +31,7 @@ public sealed class CbrClient(HttpClient httpClient) : ICbrClient
             }
 
             response.EnsureSuccessStatusCode();
-
-            // Файл отдаётся как application/javascript, поэтому ReadFromJsonAsync не подходит.
+            
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
             var dto = await JsonSerializer.DeserializeAsync<CbrDailyResponse>(stream, JsonOptions, cancellationToken);
 
@@ -42,12 +40,11 @@ public sealed class CbrClient(HttpClient httpClient) : ICbrClient
                 throw new UpstreamUnavailableException("ЦБ вернул пустой список валют.");
             }
 
-            var currencies = new List<Currency> { Currency.Rub };
+            var currencies = new List<Currency>(dto.Valute.Count +1){Currency.Rub};
             currencies.AddRange(dto.Valute.Values
                 .Where(v => !string.IsNullOrWhiteSpace(v.CharCode) && v.Nominal > 0 && v.Value > 0)
                 .OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(v => new Currency(v.CharCode, v.Name, v.Nominal, v.Value)));
-
             return new ExchangeRates(date, currencies);
         }
         catch (Exception ex) when (

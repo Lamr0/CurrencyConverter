@@ -4,7 +4,6 @@ namespace CurrencyConverter.Tests.Helpers;
 
 internal static class TestData
 {
-    /// <summary>USD = 80 руб., EUR = 100 руб., 100 JPY = 50 руб.</summary>
     public static ExchangeRates Rates(DateOnly date) => new(date,
     [
         Currency.Rub,

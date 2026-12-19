@@ -19,15 +19,13 @@ builder.Services.AddHttpClient<ICbrClient, CbrClient>((serviceProvider, client) 
     client.DefaultRequestHeaders.UserAgent.ParseAdd("CurrencyConverter/1.0");
 });
 
-// Scoped, потому что внутри типизированный HttpClient; сам кеш (IMemoryCache) при этом общий.
 builder.Services.AddScoped<RatesProxyService>();
 
 var app = builder.Build();
 
 app.MapGet("/health", () => Results.Ok("healthy"));
 
-// GET /api/rates/2020-10-17 -> 200 + курсы на ровно эту дату, 404 если курсов на неё нет.
-// Переход "на день назад" делает клиент.
+
 app.MapGet("/api/rates/{date}", async Task<Results<Ok<ExchangeRates>, NotFound, ProblemHttpResult>> (
     DateOnly date,
     RatesProxyService service,

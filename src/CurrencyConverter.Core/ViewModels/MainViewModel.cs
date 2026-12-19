@@ -9,13 +9,9 @@ using Microsoft.Extensions.Logging;
 
 namespace CurrencyConverter.Core.ViewModels;
 
-/// <summary>
-/// ViewModel главного окна. Не знает ни про WPF, ни про сеть, ни про SQLite:
-/// все зависимости приходят через интерфейсы, поэтому её можно тестировать с моками.
-/// </summary>
+
 public sealed class MainViewModel : ObservableObject
 {
-    /// <summary>Пауза после последнего изменения, по истечении которой состояние сохраняется.</summary>
     public static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(500);
 
     private const string DefaultFromCode = "RUB";
@@ -38,7 +34,7 @@ public sealed class MainViewModel : ObservableObject
     private string? _errorMessage;
     private bool _isBusy;
 
-    private bool _isUpdating;      // true, пока мы сами меняем свойства: реагировать на них не нужно
+    private bool _isUpdating;
     private bool _isInitialized;
     private CancellationTokenSource? _loadCts;
     private CancellationTokenSource? _saveCts;
@@ -58,7 +54,7 @@ public sealed class MainViewModel : ObservableObject
         _selectedDate = timeProvider.GetLocalNow().Date;
     }
 
-    /// <summary>Задача текущей загрузки курсов. Нужна, чтобы тесты могли дождаться её завершения.</summary>
+    
     public Task LoadTask { get; private set; } = Task.CompletedTask;
 
     public IReadOnlyList<Currency> Currencies
@@ -143,8 +139,7 @@ public sealed class MainViewModel : ObservableObject
             ScheduleSave();
         }
     }
-
-    /// <summary>Подпись под датой: "Курс на 17 октября 2020" (+ пояснение, если нашли курс на другую дату).</summary>
+    
     public string? RateInfo
     {
         get => _rateInfo;
@@ -170,8 +165,7 @@ public sealed class MainViewModel : ObservableObject
         get => _isBusy;
         private set => SetProperty(ref _isBusy, value);
     }
-
-    /// <summary>Восстанавливает сохранённое состояние и загружает курсы. Вызывается один раз при старте.</summary>
+    
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         AppState? state = null;
@@ -209,7 +203,7 @@ public sealed class MainViewModel : ObservableObject
         await LoadTask;
     }
 
-    /// <summary>Немедленно сохраняет состояние (например, при закрытии окна).</summary>
+    
     public async Task FlushStateAsync(CancellationToken cancellationToken = default)
     {
         CancelPendingSave();
@@ -221,7 +215,7 @@ public sealed class MainViewModel : ObservableObject
         await _stateStore.SaveAsync(CaptureState(), cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task LoadRatesAsync()
+    private async Task LoadRatesAsync()//отменяет прошлый запрос и устаревший ответ игнорируется 
     {
         if (SelectedDate is not { } selected)
         {
@@ -240,7 +234,7 @@ public sealed class MainViewModel : ObservableObject
             var rates = await _ratesService.GetRatesAsync(requested, cts.Token);
             if (cts.IsCancellationRequested)
             {
-                return; // пока грузили, пользователь выбрал другую дату
+                return;
             }
 
             ApplyRates(requested, rates);
@@ -288,8 +282,7 @@ public sealed class MainViewModel : ObservableObject
         _isUpdating = true;
         try
         {
-            // При смене списка ComboBox сбрасывает выбор (и пишет null в FromCode/ToCode),
-            // поэтому коды выставляем заново уже после смены списка.
+            
             Currencies = rates.Currencies;
             FromCode = Resolve(preferredFrom, DefaultFromCode);
             ToCode = Resolve(preferredTo, DefaultToCode);
@@ -298,8 +291,7 @@ public sealed class MainViewModel : ObservableObject
         {
             _isUpdating = was;
         }
-
-        // Принудительно обновляем ComboBox'ы, даже если значение кодов не изменилось.
+        
         OnPropertyChanged(nameof(FromCode));
         OnPropertyChanged(nameof(ToCode));
 
@@ -307,15 +299,14 @@ public sealed class MainViewModel : ObservableObject
         Recalculate();
     }
 
-    private string BuildRateInfo(DateOnly requested, DateOnly actual)
+    private string BuildRateInfo(DateOnly requested, DateOnly actual) //собирает надписи на экране
     {
         var actualText = actual.ToString("d MMMM yyyy", _culture);
         return requested == actual
             ? $"Курс на {actualText}"
             : $"Курс на {actualText} (на {requested.ToString("d MMMM yyyy", _culture)} курсы не найдены)";
     }
-
-    /// <summary>Если выбранной валюты нет в списке на эту дату, берём валюту по умолчанию, иначе первую в списке.</summary>
+    
     private string? Resolve(string preferred, string fallback)
     {
         if (Has(preferred))
@@ -336,8 +327,8 @@ public sealed class MainViewModel : ObservableObject
     private Currency? Find(string? code) =>
         code is null ? null : _currencies.FirstOrDefault(c => c.CharCode == code);
 
-    /// <summary>Пересчитывает поле, которое пользователь менял НЕ последним.</summary>
-    private void Recalculate()
+    
+    private void Recalculate()//курсы пары, если меняли верхнее поле считаем нижнее и наоборот
     {
         var from = Find(FromCode);
         var to = Find(ToCode);
@@ -346,7 +337,7 @@ public sealed class MainViewModel : ObservableObject
             return;
         }
 
-        var rate = from.RubPerUnit / to.RubPerUnit; // сколько единиц "to" в одной единице "from"
+        var rate = from.RubPerUnit / to.RubPerUnit;
 
         var was = _isUpdating;
         _isUpdating = true;
@@ -391,9 +382,8 @@ public sealed class MainViewModel : ObservableObject
         FromAmount,
         ToAmount,
         _lastEdited);
-
-    // Сохраняем не на каждое нажатие клавиши, а через паузу после последнего изменения (debounce).
-    private void ScheduleSave()
+    
+    private void ScheduleSave()//сохранаяет состояние каждые 500мс, а не каждое нажатие клавиши
     {
         if (!_isInitialized)
         {

@@ -2,7 +2,6 @@ using Microsoft.Data.Sqlite;
 
 namespace CurrencyConverter.Infrastructure.Storage;
 
-/// <summary>Фабрика подключений к SQLite-файлу. Схема создаётся при создании объекта.</summary>
 public sealed class SqliteDatabase
 {
     private readonly string _connectionString;
